@@ -1,0 +1,64 @@
+# Kopieert elke woensdagochtend de statussen uit het aanwezigheidsrooster
+# (Firebase achter green-side-schedule.html) naar aanwezigheid.json in deze repo.
+# Het Sales Uur leest die kopie als het Firebase zelf niet kan bereiken.
+# Alleen de statussen per teamlid gaan mee, geen opmerkingen of gastnamen.
+
+name: Aanwezigheid kopiëren
+
+on:
+  schedule:
+    # GitHub rekent in UTC. 04.00 en 05.00 UTC = 05.00 en 06.00 uur in de winter,
+    # 06.00 en 07.00 uur in de zomer. Twee keer, omdat GitHub soms later start.
+    - cron: '0 4 * * 3'
+    - cron: '0 5 * * 3'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  kopie:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rooster ophalen
+        run: |
+          python3 - <<'PY'
+          import datetime, json, urllib.request, zoneinfo
+
+          URL = "https://waar-werkt-green-side-default-rtdb.europe-west1.firebasedatabase.app/schedule.json"
+          with urllib.request.urlopen(URL, timeout=30) as r:
+              data = json.load(r) or {}
+
+          tz = zoneinfo.ZoneInfo("Europe/Amsterdam")
+          nu = datetime.datetime.now(tz)
+          woensdagen = {}
+          for i in range(15):
+              d = nu.date() + datetime.timedelta(days=i)
+              if d.weekday() != 2:
+                  continue
+              dag = data.get(d.isoformat()) or {}
+              members = dag.get("members") or {}
+              woensdagen[d.isoformat()] = {
+                  naam: (info or {}).get("status", "") for naam, info in members.items()
+              }
+
+          uit = {
+              "uitleg": "Kopie van de statussen uit het Green Side-rooster, alleen woensdagen. Leeg of ontbrekend = niet ingevuld.",
+              "opgehaald": nu.isoformat(timespec="seconds"),
+              "woensdagen": woensdagen,
+          }
+          with open("aanwezigheid.json", "w", encoding="utf-8") as f:
+              json.dump(uit, f, ensure_ascii=False, indent=2)
+              f.write("\n")
+          print(json.dumps(uit, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Opslaan in de repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add aanwezigheid.json
+          git commit -m "Aanwezigheid bijgewerkt" || echo "Geen wijziging"
+          git push
