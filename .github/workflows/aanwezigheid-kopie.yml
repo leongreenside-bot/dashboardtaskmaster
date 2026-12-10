@@ -1,16 +1,18 @@
-# Kopieert elke woensdagochtend de statussen uit het aanwezigheidsrooster
+# Kopieert elke dinsdagavond de statussen uit het aanwezigheidsrooster
 # (Firebase achter green-side-schedule.html) naar aanwezigheid.json in deze repo.
-# Het Sales Uur leest die kopie als het Firebase zelf niet kan bereiken.
+# Het Sales Uur (woensdag 01.57 uur) leest die kopie als het Firebase zelf niet kan bereiken.
 # Alleen de statussen per teamlid gaan mee, geen opmerkingen of gastnamen.
 
 name: Aanwezigheid kopiëren
 
 on:
   schedule:
-    # GitHub rekent in UTC. 04.00 en 05.00 UTC = 05.00 en 06.00 uur in de winter,
-    # 06.00 en 07.00 uur in de zomer. Twee keer, omdat GitHub soms later start.
-    - cron: '0 4 * * 3'
-    - cron: '0 5 * * 3'
+    # GitHub rekent in UTC. Dinsdag 22.30, 23.15 en 23.45 UTC = 23.30, 00.15 en 00.45 uur
+    # in de winter, 00.30, 01.15 en 01.45 uur in de zomer. Allemaal vóór het Sales Uur
+    # van 01.57 uur. Drie keer, omdat GitHub soms later start.
+    - cron: '30 22 * * 2'
+    - cron: '15 23 * * 2'
+    - cron: '45 23 * * 2'
   workflow_dispatch: {}
 
 permissions:
