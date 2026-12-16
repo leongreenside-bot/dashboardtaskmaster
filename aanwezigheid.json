@@ -1,19 +1,20 @@
 {
   "uitleg": "Kopie van de statussen uit het Green Side-rooster, alleen woensdagen. Leeg of ontbrekend = niet ingevuld.",
-  "opgehaald": "2026-12-09T12:50:49+01:00",
+  "opgehaald": "2026-12-16T10:56:41+01:00",
   "woensdagen": {
-    "2026-12-09": {
-      "Anne-Pim van Oostveen": "Aanwezig",
-      "Jorren van der Schaaff": "Aanwezig",
-      "Léon Polman": "Aanwezig",
-      "Nick den Bol": "Afwezig"
-    },
     "2026-12-16": {
       "Anne-Pim van Oostveen": "Aanwezig",
+      "Jorren van der Schaaff": "Afwezig",
       "Léon Polman": "Aanwezig",
       "Nick den Bol": "Afwezig"
     },
     "2026-12-23": {
+      "Anne-Pim van Oostveen": "Vakantie",
+      "Jorren van der Schaaff": "Vakantie",
+      "Léon Polman": "Vakantie",
+      "Nick den Bol": "Vakantie"
+    },
+    "2026-12-30": {
       "Anne-Pim van Oostveen": "Vakantie",
       "Jorren van der Schaaff": "Vakantie",
       "Léon Polman": "Vakantie",
