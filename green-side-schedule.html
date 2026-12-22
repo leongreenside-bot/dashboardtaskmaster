@@ -504,6 +504,32 @@
       flex-shrink: 0;
     }
 
+    /* ── Filter op teamlid ── */
+    .member-filter {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      max-width: 1200px;
+      margin: 0 auto 1.25rem;
+    }
+
+    .member-filter button {
+      min-width: 2.6rem;
+      height: 2.6rem;
+      padding: 0 0.6rem;
+      border: 1px solid var(--green);
+      border-radius: 1.3rem;
+      background: var(--card);
+      color: var(--green-dark);
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .member-filter button:hover { background: var(--pistachio); }
+    .member-filter button[aria-pressed="true"] { background: var(--green-dark); border-color: var(--green-dark); color: #fff; }
+
     /* ── Weekweergave (mobiel) ── */
     .week-view { display: none; }
 
@@ -519,6 +545,7 @@
       footer { padding: 0.5rem 1rem 1.5rem; }
 
       .week-view { display: block; }
+      .member-filter { margin: 0.5rem 0 0.25rem; }
 
       .week-nav {
         position: sticky;
@@ -635,6 +662,8 @@
 
     <div class="legend" id="legend"></div>
 
+    <div class="member-filter" id="memberFilter" role="group" aria-label="Filter op teamlid"></div>
+
     <div class="week-view" id="weekView">
       <div class="week-nav">
         <button type="button" id="prevWeek" aria-label="Vorige week">&#8592;</button>
@@ -717,6 +746,7 @@
     };
 
     const STORAGE_KEY = 'greenSideSchedule';
+    const FILTER_KEY = 'greenSideScheduleFilter';
     const SCHEDULE_ROOT = 'schedule';
     const MONTHS_AHEAD = 6;
     const LABEL_COL_WIDTH = 100;
@@ -734,6 +764,7 @@
     let newGuestRemarkDrafts = {};
     let newGuestNameDrafts = {};
     let weekIndex = 0;
+    let memberFilter = loadFilter(); // '' = iedereen
     let isRendering = false;
     let selectFocusedAt = 0;
     let deferredRender = null;
@@ -750,6 +781,36 @@
       } catch (e) {
         return {};
       }
+    }
+
+    function loadFilter() {
+      const saved = localStorage.getItem(FILTER_KEY);
+      return MEMBERS.includes(saved) ? saved : '';
+    }
+
+    function visibleMembers() {
+      return memberFilter ? [memberFilter] : MEMBERS;
+    }
+
+    function renderFilter() {
+      const buttons = ['', ...MEMBERS].map(member => {
+        const btn = el('button', '', member ? INITIALS[member] : 'Iedereen');
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', String(member === memberFilter));
+        if (member) {
+          btn.title = member;
+          btn.setAttribute('aria-label', `Alleen ${member}`);
+        }
+        btn.addEventListener('click', () => {
+          // Nog een keer tikken op hetzelfde teamlid zet het filter uit.
+          memberFilter = member === memberFilter ? '' : member;
+          localStorage.setItem(FILTER_KEY, memberFilter);
+          renderFilter();
+          renderGrid();
+        });
+        return btn;
+      });
+      document.getElementById('memberFilter').replaceChildren(...buttons);
     }
 
     function cacheLocally() {
@@ -1273,13 +1334,15 @@
       card.appendChild(loc);
 
       const body = el('div', 'day-body');
-      MEMBERS.forEach(member => body.appendChild(buildMemberRow(dateStr, member)));
+      visibleMembers().forEach(member => body.appendChild(buildMemberRow(dateStr, member)));
 
-      const guests = el('div', 'day-guests');
-      const dayGuests = state[dateStr].guests || {};
-      Object.keys(dayGuests).forEach(id => guests.appendChild(buildGuestEntry(dateStr, id, dayGuests[id])));
-      guests.appendChild(buildAddGuestBlock(dateStr));
-      body.appendChild(guests);
+      if (!memberFilter) {
+        const guests = el('div', 'day-guests');
+        const dayGuests = state[dateStr].guests || {};
+        Object.keys(dayGuests).forEach(id => guests.appendChild(buildGuestEntry(dateStr, id, dayGuests[id])));
+        guests.appendChild(buildAddGuestBlock(dateStr));
+        body.appendChild(guests);
+      }
 
       card.appendChild(body);
       return card;
@@ -1363,7 +1426,7 @@
       addRow(el('th', 'g-cell g-label locatie-bg'), days.map(d => wrapCell(buildLocationSelect(dateToStr(d)), isSameDate(d, today), ' locatie-bg')));
 
       // Member status rows
-      MEMBERS.forEach(member => {
+      visibleMembers().forEach(member => {
         addRow(buildMemberLabel(member), days.map(d => wrapCell(buildStatusSelect(dateToStr(d), member), isSameDate(d, today))));
       });
 
@@ -1371,12 +1434,12 @@
       addRow(el('th', 'g-cell g-label section-label', 'Opmerking'), days.map(d => el('td', 'g-cell section-cell' + (isSameDate(d, today) ? ' today-col' : ''))));
 
       // Per-member remark rows
-      MEMBERS.forEach(member => {
+      visibleMembers().forEach(member => {
         addRow(buildMemberLabel(member), days.map(d => wrapCell(buildMemberRemarkInput(dateToStr(d), member), isSameDate(d, today))));
       });
 
       // Guests section
-      addRow(el('th', 'g-cell g-label section-label'), days.map(d => buildGuestsCell(dateToStr(d), isSameDate(d, today))));
+      if (!memberFilter) addRow(el('th', 'g-cell g-label section-label'), days.map(d => buildGuestsCell(dateToStr(d), isSameDate(d, today))));
     }
 
     document.getElementById('todayBtn').addEventListener('click', () => {
@@ -1408,6 +1471,7 @@
     });
 
     renderLegend();
+    renderFilter();
     renderGrid();
 
     if (!isConfigured) {
