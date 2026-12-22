@@ -1,0 +1,16 @@
+{
+  "id": "green-side-schedule.html",
+  "name": "Waar werkt Green Side?",
+  "short_name": "Rooster",
+  "lang": "nl",
+  "start_url": "green-side-schedule.html",
+  "scope": "green-side-schedule.html",
+  "display": "standalone",
+  "background_color": "#f7f8f5",
+  "theme_color": "#397655",
+  "icons": [
+    { "src": "icons/rooster-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/rooster-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/rooster-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
