@@ -489,8 +489,128 @@
     .toast.error { background: var(--red); }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+    .avatar {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.1rem;
+      height: 2.1rem;
+      border-radius: 50%;
+      background: var(--green-dark);
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.74rem;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    /* ── Weekweergave (mobiel) ── */
+    .week-view { display: none; }
+
     @media (max-width: 640px) {
-      .controls { flex-direction: column; align-items: stretch; }
+      header { padding: 1rem; }
+      header h1 { font-size: 1.3rem; }
+      header p, .legend, .schedule-wrap { display: none; }
+      main { padding: 0.75rem 0.75rem 1rem; }
+      .controls { flex-wrap: nowrap; margin-bottom: 0.25rem; gap: 0.5rem; }
+      .controls .status-badge { font-size: 0.75rem; padding: 0.35rem 0.7rem; }
+      .controls .today-btn { order: 2; min-height: 2.5rem; }
+      .controls.first-week .today-btn { display: none; }
+      footer { padding: 0.5rem 1rem 1.5rem; }
+
+      .week-view { display: block; }
+
+      .week-nav {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 0;
+        background: var(--bg);
+      }
+
+      .week-nav button {
+        width: 2.9rem;
+        height: 2.9rem;
+        flex-shrink: 0;
+        border: 1px solid var(--green);
+        border-radius: 50%;
+        background: var(--card);
+        color: var(--green-dark);
+        font-size: 1.25rem;
+        cursor: pointer;
+      }
+
+      .week-nav button:disabled { opacity: 0.3; cursor: default; }
+
+      .week-label {
+        flex: 1;
+        text-align: center;
+        font-family: 'Poppins', sans-serif;
+        font-weight: 600;
+        color: var(--green-dark);
+        line-height: 1.3;
+      }
+
+      .week-label small { display: block; font-size: 0.75rem; color: var(--text-muted); }
+
+      .day-card {
+        background: var(--card);
+        border: 1px solid var(--smoke);
+        border-radius: 14px;
+        overflow: hidden;
+        margin-bottom: 0.9rem;
+        box-shadow: 0 2px 10px rgba(35,41,31,0.05);
+      }
+
+      .day-head {
+        background: var(--green);
+        color: #fff;
+        font-family: 'Poppins', sans-serif;
+        font-size: 1rem;
+        padding: 0.55rem 0.8rem;
+      }
+
+      .day-card.today .day-head { background: var(--night-blue); }
+      .day-loc { background: var(--pistachio); padding: 0.5rem 0.8rem; }
+      .day-body { padding: 0.35rem 0.8rem 0.8rem; }
+
+      .member-row { padding: 0.3rem 0; }
+      .member-main { display: flex; align-items: center; gap: 0.6rem; }
+      .member-main select { flex: 1; min-width: 0; }
+      .member-row .avatar { width: 2.6rem; height: 2.6rem; font-size: 0.85rem; }
+      .member-row .remark-input { margin-top: 0.4rem; }
+
+      .remark-text {
+        margin: 0.25rem 0 0 3.2rem;
+        font-size: 0.85rem;
+        line-height: 1.4;
+        color: var(--text-muted);
+        overflow-wrap: anywhere;
+      }
+
+      .day-guests { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; }
+      .day-guests .guest-entry { flex-flow: row wrap; align-items: center; padding: 0.4rem 0.6rem; }
+      .day-guests .guest-entry-name { flex: 1; min-width: 0; font-size: 0.95rem; }
+      .day-guests .remark-text { margin: 0; flex-basis: 100%; }
+
+      /* 16px voorkomt dat iPhones inzoomen bij het invullen */
+      .week-view select.status-select,
+      .week-view select.loc-select,
+      .week-view input.remark-input,
+      .week-view .add-guest-form input.guest-name-input {
+        font-size: 16px;
+        min-height: 2.6rem;
+        padding-left: 0.7rem;
+      }
+
+      .week-view .comment-toggle,
+      .week-view .delete-btn { width: 2.6rem; height: 2.6rem; font-size: 0.95rem; }
+      .week-view .comment-toggle svg { width: 17px; height: 17px; }
+      .week-view .add-guest-toggle,
+      .week-view .add-guest-btn { min-height: 2.6rem; font-size: 0.9rem; }
     }
   </style>
 </head>
@@ -508,12 +628,21 @@
       met de gegevens van je eigen Firebase-project om live gedeelde data voor het hele team te activeren.
     </div>
 
-    <div class="controls">
+    <div class="controls" id="controls">
       <button class="today-btn" id="todayBtn">↩ Terug naar vandaag</button>
       <span class="status-badge" id="statusBadge"><span class="status-dot"></span><span id="statusText">Lokaal (niet gedeeld)</span></span>
     </div>
 
     <div class="legend" id="legend"></div>
+
+    <div class="week-view" id="weekView">
+      <div class="week-nav">
+        <button type="button" id="prevWeek" aria-label="Vorige week">&#8592;</button>
+        <div class="week-label" id="weekLabel" aria-live="polite"></div>
+        <button type="button" id="nextWeek" aria-label="Volgende week">&#8594;</button>
+      </div>
+      <div id="weekDays"></div>
+    </div>
 
     <div class="schedule-wrap" id="scheduleWrap">
       <table class="schedule-grid" id="scheduleGrid"></table>
@@ -560,6 +689,14 @@
       'Nick den Bol',
     ];
 
+    // Alleen voor weergave: de volledige naam blijft de sleutel in de database.
+    const INITIALS = {
+      'Anne-Pim van Oostveen': 'AP',
+      'Léon Polman': 'LP',
+      'Jorren van der Schaaff': 'JS',
+      'Nick den Bol': 'NB',
+    };
+
     const LOCATIONS = [
       'Stadskantoor',
       'Bij Anne-Pim',
@@ -595,6 +732,13 @@
     let expandedAddGuestForms = new Set();
     let focusAfterRender = null;
     let newGuestRemarkDrafts = {};
+    let newGuestNameDrafts = {};
+    let weekIndex = 0;
+    let isRendering = false;
+    let selectFocusedAt = 0;
+    let deferredRender = null;
+
+    const mobileQuery = window.matchMedia('(max-width: 640px)');
 
     const COMMENT_ICON = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>';
 
@@ -616,8 +760,29 @@
       return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
     }
 
-    function firstName(fullName) {
-      return fullName.split(' ')[0];
+    function buildAvatar(member) {
+      const avatar = el('span', 'avatar', INITIALS[member]);
+      avatar.title = member;
+      avatar.setAttribute('role', 'img');
+      avatar.setAttribute('aria-label', member);
+      return avatar;
+    }
+
+    function buildMemberLabel(member) {
+      const cell = el('th', 'g-cell g-label');
+      cell.appendChild(buildAvatar(member));
+      return cell;
+    }
+
+    // Op mobiel zou opnieuw tekenen een geopende keuzelijst dichtklappen.
+    // Wacht daarom even zolang iemand aan het kiezen is.
+    function requestRender() {
+      clearTimeout(deferredRender);
+      const active = document.activeElement;
+      const choosing = mobileQuery.matches && active && active.tagName === 'SELECT'
+        && Date.now() - selectFocusedAt < 15000;
+      if (choosing) deferredRender = setTimeout(requestRender, 500);
+      else renderGrid();
     }
 
     function getContinuousScheduleDays(monthsAhead) {
@@ -665,7 +830,7 @@
       state[dateStr] = state[dateStr] || {};
       mutator(state[dateStr]);
       cacheLocally();
-      renderGrid();
+      requestRender();
       if (firebaseReady && remoteWriteFn) {
         remoteWriteFn().catch(err => {
           showToast('Opslaan mislukt — controleer je internetverbinding', true);
@@ -721,6 +886,7 @@
       if (typeof el.selectionStart === 'number') {
         info.selStart = el.selectionStart;
         info.selEnd = el.selectionEnd;
+        info.value = el.value;
       }
       return info;
     }
@@ -729,7 +895,8 @@
       if (!info) return;
       const el = elementsByPath.get(info.path);
       if (!el) return;
-      el.focus();
+      if (info.value != null) el.value = info.value;
+      el.focus({ preventScroll: true });
       if (info.selStart != null && el.setSelectionRange) {
         try { el.setSelectionRange(info.selStart, info.selEnd); } catch (e) { /* ignore */ }
       }
@@ -796,6 +963,7 @@
     }
 
     function syncRemarkPopup(input) {
+      if (mobileQuery.matches) return;
       if (!input.value.trim()) {
         closeRemarkPopup();
         return;
@@ -818,8 +986,14 @@
       input.addEventListener('focus', () => syncRemarkPopup(input));
       input.addEventListener('input', () => syncRemarkPopup(input));
       input.addEventListener('blur', () => {
+        if (isRendering) return;
         closeRemarkPopup();
-        onBlur(input.value);
+        if (input.value === (value || '')) return;
+        // Eerst de tik afhandelen die het veld verliet, dan pas opnieuw tekenen.
+        setTimeout(() => {
+          if (mobileQuery.matches) expandedGuestRemarks.delete(path);
+          onBlur(input.value);
+        }, 0);
       });
       return input;
     }
@@ -835,15 +1009,22 @@
       return cell;
     }
 
-    function buildStatusCell(dateStr, member, isToday) {
-      const cell = el('td', 'g-cell' + (isToday ? ' today-col' : ''));
+    function wrapCell(content, isToday, extraClass = '') {
+      const cell = el('td', 'g-cell' + extraClass + (isToday ? ' today-col' : ''));
       const inner = el('div', 'cell-flex');
+      inner.appendChild(content);
+      cell.appendChild(inner);
+      return cell;
+    }
+
+    function buildStatusSelect(dateStr, member, emptyLabel = '–') {
       const memberState = (state[dateStr].members && state[dateStr].members[member]) || {};
       const select = document.createElement('select');
       select.className = 'status-select';
+      select.setAttribute('aria-label', `Beschikbaarheid ${member}`);
       const emptyOpt = document.createElement('option');
       emptyOpt.value = '';
-      emptyOpt.textContent = '–';
+      emptyOpt.textContent = emptyLabel;
       select.appendChild(emptyOpt);
       STATUSES.forEach(s => {
         const opt = document.createElement('option');
@@ -856,20 +1037,17 @@
       register(`member-status|${dateStr}|${member}`, select);
       select.addEventListener('change', () => {
         applyColor(select, STATUS_COLORS, select.value);
+        if (mobileQuery.matches) select.blur();
         const patch = { status: select.value };
         mutateAndPersist(dateStr, d => {
           d.members = d.members || {};
           d.members[member] = { ...(d.members[member] || {}), ...patch };
         }, () => writeUpdate(`${dateStr}/members/${member}`, patch));
       });
-      inner.appendChild(select);
-      cell.appendChild(inner);
-      return cell;
+      return select;
     }
 
-    function buildRemarkCell(dateStr, member, isToday) {
-      const cell = el('td', 'g-cell' + (isToday ? ' today-col' : ''));
-      const inner = el('div', 'cell-flex');
+    function buildMemberRemarkInput(dateStr, member) {
       const memberState = (state[dateStr].members && state[dateStr].members[member]) || {};
       const input = buildRemarkInput(`member-remark|${dateStr}|${member}`, memberState.remark, 'Opmerking...', value => {
         const patch = { remark: value };
@@ -878,21 +1056,19 @@
           d.members[member] = { ...(d.members[member] || {}), ...patch };
         }, () => writeUpdate(`${dateStr}/members/${member}`, patch));
       });
-      inner.appendChild(input);
-      cell.appendChild(inner);
-      return cell;
+      input.setAttribute('aria-label', `Opmerking ${member}`);
+      return input;
     }
 
-    function buildLocationCell(dateStr, isToday) {
-      const cell = el('td', 'g-cell locatie-bg' + (isToday ? ' today-col' : ''));
-      const wrap = el('div', 'cell-flex');
+    function buildLocationSelect(dateStr, emptyLabel = '–') {
       const location = state[dateStr].location || { loc: '', custom: '' };
 
       const select = document.createElement('select');
       select.className = 'loc-select';
+      select.setAttribute('aria-label', 'Locatie');
       const emptyOpt = document.createElement('option');
       emptyOpt.value = '';
-      emptyOpt.textContent = '–';
+      emptyOpt.textContent = emptyLabel;
       select.appendChild(emptyOpt);
       LOCATIONS.forEach(loc => {
         const opt = document.createElement('option');
@@ -905,13 +1081,12 @@
 
       select.addEventListener('change', () => {
         const loc = select.value;
+        if (mobileQuery.matches) select.blur();
         const entry = { loc };
         mutateAndPersist(dateStr, d => { d.location = entry; }, () => writeUpdate(`${dateStr}/location`, entry));
       });
 
-      wrap.appendChild(select);
-      cell.appendChild(wrap);
-      return cell;
+      return select;
     }
 
     function buildGuestEntry(dateStr, guestId, guest) {
@@ -943,6 +1118,8 @@
           }, () => writeUpdate(`${dateStr}/guests/${guestId}`, patch));
         });
         entry.appendChild(remarkInput);
+      } else if (hasRemark && mobileQuery.matches) {
+        entry.appendChild(el('p', 'remark-text', guest.remark));
       }
 
       return entry;
@@ -970,6 +1147,8 @@
       nameInput.type = 'text';
       nameInput.className = 'guest-name-input';
       nameInput.placeholder = 'Jouw naam';
+      nameInput.value = newGuestNameDrafts[dateStr] || '';
+      nameInput.addEventListener('input', () => { newGuestNameDrafts[dateStr] = nameInput.value; });
       register(`guest-new-name|${dateStr}`, nameInput);
 
       const remarkPath = `guest-new-remark|${dateStr}`;
@@ -983,6 +1162,7 @@
         if (!name) { nameInput.focus(); return; }
         const guestData = { name, remark: (newGuestRemarkDrafts[dateStr] || '').trim() };
         delete newGuestRemarkDrafts[dateStr];
+        delete newGuestNameDrafts[dateStr];
         expandedGuestRemarks.delete(remarkPath);
         expandedAddGuestForms.delete(`guest-new-open|${dateStr}`);
 
@@ -1037,6 +1217,95 @@
       return cell;
     }
 
+    // ── Weekweergave (mobiel) ──
+
+    function mondayOf(d) {
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7);
+    }
+
+    function groupByWeek(days) {
+      const weeks = new Map();
+      days.forEach(d => {
+        const key = dateToStr(mondayOf(d));
+        if (!weeks.has(key)) weeks.set(key, []);
+        weeks.get(key).push(d);
+      });
+      return [...weeks.values()];
+    }
+
+    function isoWeekNumber(d) {
+      const thursday = mondayOf(d);
+      thursday.setDate(thursday.getDate() + 3);
+      const firstMonday = mondayOf(new Date(thursday.getFullYear(), 0, 4));
+      return 1 + Math.round((mondayOf(d) - firstMonday) / (7 * 24 * 3600 * 1000));
+    }
+
+    function shortDate(d) {
+      return `${d.getDate()} ${MONTH_NAMES[d.getMonth()].slice(0, 3)}`;
+    }
+
+    function buildMemberRow(dateStr, member) {
+      const remark = ((((state[dateStr].members || {})[member]) || {}).remark || '').trim();
+      const remarkPath = `member-remark|${dateStr}|${member}`;
+      const row = el('div', 'member-row');
+      const main = el('div', 'member-main');
+      main.appendChild(buildAvatar(member));
+      main.appendChild(buildStatusSelect(dateStr, member, 'Beschikbaarheid'));
+      main.appendChild(buildCommentToggle(remarkPath, !!remark));
+      row.appendChild(main);
+      if (expandedGuestRemarks.has(remarkPath)) {
+        row.appendChild(buildMemberRemarkInput(dateStr, member));
+      } else if (remark) {
+        row.appendChild(el('p', 'remark-text', remark));
+      }
+      return row;
+    }
+
+    function buildDayCard(d) {
+      const dateStr = dateToStr(d);
+      const isToday = isSameDate(d, today);
+      const card = el('section', 'day-card' + (isToday ? ' today' : ''));
+      card.appendChild(el('h2', 'day-head',
+        `${WEEKDAY_NAMES[d.getDay()]} ${d.getDate()} ${MONTH_NAMES[d.getMonth()]}${isToday ? ' · vandaag' : ''}`));
+
+      const loc = el('div', 'day-loc');
+      loc.appendChild(buildLocationSelect(dateStr, 'Kies locatie'));
+      card.appendChild(loc);
+
+      const body = el('div', 'day-body');
+      MEMBERS.forEach(member => body.appendChild(buildMemberRow(dateStr, member)));
+
+      const guests = el('div', 'day-guests');
+      const dayGuests = state[dateStr].guests || {};
+      Object.keys(dayGuests).forEach(id => guests.appendChild(buildGuestEntry(dateStr, id, dayGuests[id])));
+      guests.appendChild(buildAddGuestBlock(dateStr));
+      body.appendChild(guests);
+
+      card.appendChild(body);
+      return card;
+    }
+
+    function renderWeek(days) {
+      const weeks = groupByWeek(days);
+      weekIndex = Math.max(0, Math.min(weekIndex, weeks.length - 1));
+      const week = weeks[weekIndex];
+      const first = week[0], last = week[week.length - 1];
+
+      const label = document.getElementById('weekLabel');
+      label.textContent = `Week ${isoWeekNumber(first)}`;
+      label.appendChild(el('small', '', week.length > 1 ? `${shortDate(first)} – ${shortDate(last)}` : shortDate(first)));
+      document.getElementById('prevWeek').disabled = weekIndex === 0;
+      document.getElementById('nextWeek').disabled = weekIndex === weeks.length - 1;
+      document.getElementById('controls').classList.toggle('first-week', weekIndex === 0);
+      document.getElementById('weekDays').replaceChildren(...week.map(buildDayCard));
+    }
+
+    function goToWeek(index) {
+      weekIndex = index;
+      renderGrid();
+      window.scrollTo({ top: 0 });
+    }
+
     function renderGrid() {
       const focusInfo = captureFocus();
       elementsByPath = new Map();
@@ -1044,6 +1313,24 @@
       const days = getContinuousScheduleDays(MONTHS_AHEAD);
       days.forEach(d => { state[dateToStr(d)] = state[dateToStr(d)] || {}; });
 
+      isRendering = true;
+      try {
+        if (mobileQuery.matches) renderWeek(days);
+        else renderTable(days);
+      } finally {
+        isRendering = false;
+      }
+
+      if (focusAfterRender) {
+        const target = elementsByPath.get(focusAfterRender);
+        focusAfterRender = null;
+        if (target) target.focus();
+      } else {
+        restoreFocus(focusInfo);
+      }
+    }
+
+    function renderTable(days) {
       const table = document.getElementById('scheduleGrid');
       table.innerHTML = '';
       table.style.width = `${LABEL_COL_WIDTH + days.length * 128}px`;
@@ -1070,14 +1357,14 @@
       }
 
       // Header row
-      addRow(el('th', 'g-cell g-label g-corner', 'Team'), days.map(d => buildHeaderCell(d, isSameDate(d, today))));
+      addRow(el('th', 'g-cell g-label g-corner'), days.map(d => buildHeaderCell(d, isSameDate(d, today))));
 
       // Locatie row
-      addRow(el('th', 'g-cell g-label locatie-bg', 'Locatie'), days.map(d => buildLocationCell(dateToStr(d), isSameDate(d, today))));
+      addRow(el('th', 'g-cell g-label locatie-bg'), days.map(d => wrapCell(buildLocationSelect(dateToStr(d)), isSameDate(d, today), ' locatie-bg')));
 
       // Member status rows
       MEMBERS.forEach(member => {
-        addRow(el('th', 'g-cell g-label', firstName(member)), days.map(d => buildStatusCell(dateToStr(d), member, isSameDate(d, today))));
+        addRow(buildMemberLabel(member), days.map(d => wrapCell(buildStatusSelect(dateToStr(d), member), isSameDate(d, today))));
       });
 
       // Opmerking section divider
@@ -1085,27 +1372,40 @@
 
       // Per-member remark rows
       MEMBERS.forEach(member => {
-        addRow(el('th', 'g-cell g-label', firstName(member)), days.map(d => buildRemarkCell(dateToStr(d), member, isSameDate(d, today))));
+        addRow(buildMemberLabel(member), days.map(d => wrapCell(buildMemberRemarkInput(dateToStr(d), member), isSameDate(d, today))));
       });
 
       // Guests section
-      addRow(el('th', 'g-cell g-label section-label', 'Aanmelden'), days.map(d => buildGuestsCell(dateToStr(d), isSameDate(d, today))));
-
-      if (focusAfterRender) {
-        const target = elementsByPath.get(focusAfterRender);
-        focusAfterRender = null;
-        if (target) target.focus();
-      } else {
-        restoreFocus(focusInfo);
-      }
+      addRow(el('th', 'g-cell g-label section-label'), days.map(d => buildGuestsCell(dateToStr(d), isSameDate(d, today))));
     }
 
     document.getElementById('todayBtn').addEventListener('click', () => {
       document.getElementById('scheduleWrap').scrollTo({ left: 0, behavior: 'smooth' });
+      if (mobileQuery.matches) goToWeek(0);
     });
 
     document.getElementById('scheduleWrap').addEventListener('scroll', closeRemarkPopup);
     window.addEventListener('resize', closeRemarkPopup);
+
+    document.getElementById('prevWeek').addEventListener('click', () => goToWeek(weekIndex - 1));
+    document.getElementById('nextWeek').addEventListener('click', () => goToWeek(weekIndex + 1));
+    document.getElementById('weekView').addEventListener('focusin', e => {
+      if (e.target.tagName === 'SELECT') selectFocusedAt = Date.now();
+    });
+
+    // iPhones halen de focus niet weg bij een tik op een knop; sla een
+    // opmerking daarom eerst op voordat de knop zijn werk doet.
+    document.addEventListener('click', e => {
+      const active = document.activeElement;
+      if (e.target.closest('button') && active && active.classList.contains('remark-input')) active.blur();
+    }, true);
+
+    mobileQuery.addEventListener('change', renderGrid);
+
+    // Een app op het beginscherm blijft soms dagen open staan.
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && !isSameDate(new Date(), today)) location.reload();
+    });
 
     renderLegend();
     renderGrid();
@@ -1131,7 +1431,7 @@
           firebaseReady = true;
           state = snap.val() || {};
           cacheLocally();
-          renderGrid();
+          requestRender();
           setStatus('live');
         }, err => {
           firebaseReady = false;
